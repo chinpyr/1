@@ -1,0 +1,2674 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="超级创作">
+<meta name="theme-color" content="#f7f5ef">
+<title>超级创作</title>
+<style>
+/* =========================================================
+   超级创作 - 单文件离线文本编辑器
+   作用：提供 PC 与 iOS 可用的写作编辑器、AI 协同创作、本地存储、
+   铁规则、记忆档案、角色工作室、版本树、导入导出。
+   ========================================================= */
+
+:root{
+  --bg:#f7f5ef;
+  --panel:#ffffff;
+  --panel-2:#f0f4f3;
+  --ink:#17201f;
+  --muted:#687370;
+  --line:#d8dedb;
+  --line-strong:#b8c5c1;
+  --brand:#126a60;
+  --brand-2:#0f8b7d;
+  --accent:#b94732;
+  --amber:#a36c00;
+  --blue:#245b9f;
+  --danger:#b42318;
+  --ok:#168247;
+  --shadow:0 10px 28px rgba(22,32,31,.08);
+  --radius:8px;
+  --tap:44px;
+  --topbar:56px;
+  --sidebar:292px;
+  --ai:392px;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",Arial,sans-serif;
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  color:var(--ink);
+  background:var(--bg);
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,textarea,select{
+  font:inherit;
+}
+button{
+  min-height:36px;
+  border:1px solid var(--line-strong);
+  background:var(--panel);
+  color:var(--ink);
+  border-radius:7px;
+  padding:7px 10px;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+button:hover{border-color:var(--brand);color:var(--brand)}
+button:active{transform:translateY(1px)}
+button.primary{
+  background:var(--brand);
+  color:#fff;
+  border-color:var(--brand);
+}
+button.primary:hover{background:var(--brand-2);color:#fff}
+button.danger{
+  color:var(--danger);
+  border-color:#e0aaa5;
+}
+button.ghost{
+  background:transparent;
+}
+button.icon{
+  width:36px;
+  padding:0;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+button:disabled{
+  opacity:.48;
+  cursor:not-allowed;
+  transform:none;
+}
+input,select,textarea{
+  border:1px solid var(--line);
+  background:#fff;
+  color:var(--ink);
+  border-radius:7px;
+  outline:none;
+}
+input:focus,select:focus,textarea:focus{
+  border-color:var(--brand);
+  box-shadow:0 0 0 3px rgba(18,106,96,.12);
+}
+textarea{
+  resize:none;
+  line-height:1.78;
+}
+.hidden{display:none!important}
+.muted{color:var(--muted)}
+.mono{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+.small{font-size:12px}
+.nowrap{white-space:nowrap}
+.badge{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  min-height:22px;
+  padding:2px 7px;
+  border-radius:999px;
+  background:var(--panel-2);
+  border:1px solid var(--line);
+  color:var(--muted);
+  font-size:12px;
+}
+.badge.ok{color:var(--ok);border-color:#9bd4b5;background:#ecf8f1}
+.badge.warn{color:var(--amber);border-color:#e2c57e;background:#fff7df}
+.badge.danger{color:var(--danger);border-color:#e6aaa5;background:#fff0ef}
+
+.app{
+  height:100%;
+  display:grid;
+  grid-template-rows:var(--topbar) 1fr;
+}
+.topbar{
+  height:var(--topbar);
+  display:grid;
+  grid-template-columns:auto 1fr auto;
+  align-items:center;
+  gap:12px;
+  padding:8px max(12px,env(safe-area-inset-left)) 8px max(12px,env(safe-area-inset-right));
+  border-bottom:1px solid var(--line);
+  background:rgba(247,245,239,.96);
+  backdrop-filter:saturate(140%) blur(10px);
+  z-index:20;
+}
+.brand{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+}
+.brand-mark{
+  width:34px;
+  height:34px;
+  border-radius:8px;
+  background:var(--ink);
+  color:#fff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:800;
+  letter-spacing:0;
+}
+.brand-title{
+  display:flex;
+  flex-direction:column;
+  line-height:1.1;
+}
+.brand-title strong{font-size:16px}
+.brand-title span{font-size:11px;color:var(--muted)}
+.project-switcher{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+}
+.project-switcher select{
+  width:min(360px,100%);
+  min-height:38px;
+  padding:0 10px;
+}
+.top-actions{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.status-pill{
+  max-width:260px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+.shell{
+  min-height:0;
+  display:grid;
+  grid-template-columns:var(--sidebar) minmax(0,1fr) var(--ai);
+  overflow:hidden;
+}
+.sidebar{
+  min-height:0;
+  border-right:1px solid var(--line);
+  background:#fbfaf6;
+  display:grid;
+  grid-template-rows:auto auto auto 1fr;
+}
+.side-tabs{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:4px;
+  padding:8px;
+  border-bottom:1px solid var(--line);
+}
+.side-mobile-head{
+  min-height:46px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:8px 10px;
+  border-bottom:1px solid var(--line);
+  background:#fff;
+}
+
+.mobile-backdrop{
+  display:block;
+  position:fixed;
+  left:0;
+  right:0;
+  top:var(--topbar);
+  bottom:calc(52px + env(safe-area-inset-bottom));
+  z-index:34;
+  background:rgba(23,32,31,.18);
+  backdrop-filter:blur(2px);
+}
+.side-tabs button{
+  min-height:38px;
+  padding:5px 4px;
+  font-size:13px;
+}
+.side-tabs button.active{
+  background:var(--brand);
+  color:#fff;
+  border-color:var(--brand);
+}
+.chapter-tools{
+  display:grid;
+  grid-template-columns:1fr auto;
+  gap:8px;
+  padding:10px;
+  border-bottom:1px solid var(--line);
+}
+.chapter-tools input{
+  min-width:0;
+  height:38px;
+  padding:0 10px;
+}
+.chapter-list{
+  min-height:0;
+  overflow:auto;
+  padding:8px;
+  -webkit-overflow-scrolling:touch;
+}
+.chapter-row{
+  display:grid;
+  grid-template-columns:1fr auto;
+  gap:8px;
+  align-items:start;
+  padding:10px;
+  border:1px solid transparent;
+  border-radius:var(--radius);
+  cursor:pointer;
+}
+.chapter-row:hover{
+  background:#fff;
+  border-color:var(--line);
+}
+.chapter-row.active{
+  background:#fff;
+  border-color:var(--brand);
+  box-shadow:0 0 0 2px rgba(18,106,96,.08);
+}
+.chapter-title{
+  font-weight:650;
+  line-height:1.25;
+  word-break:break-word;
+}
+.chapter-meta{
+  margin-top:4px;
+  color:var(--muted);
+  font-size:12px;
+}
+.chapter-row-actions{
+  display:flex;
+  gap:4px;
+}
+
+.main{
+  min-width:0;
+  min-height:0;
+  display:grid;
+  grid-template-rows:auto 1fr auto;
+  background:var(--bg);
+}
+.editor-head{
+  min-height:58px;
+  display:grid;
+  grid-template-columns:1fr auto;
+  gap:12px;
+  align-items:center;
+  padding:10px 14px;
+  border-bottom:1px solid var(--line);
+}
+.title-wrap{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:8px;
+  align-items:center;
+}
+#chapterTitle{
+  height:38px;
+  padding:0 10px;
+  font-weight:700;
+  background:#fff;
+}
+.editor-actions{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.editor-wrap{
+  min-height:0;
+  position:relative;
+  display:grid;
+  padding:14px;
+}
+#mainEditor{
+  width:100%;
+  height:100%;
+  min-height:0;
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:22px clamp(16px,4vw,42px);
+  background:#fffdf9;
+  box-shadow:var(--shadow);
+  font-size:18px;
+  line-height:1.9;
+  letter-spacing:0;
+  overflow:auto;
+  -webkit-overflow-scrolling:touch;
+}
+.editor-foot{
+  min-height:42px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:6px 14px;
+  border-top:1px solid var(--line);
+  color:var(--muted);
+  font-size:12px;
+}
+.selection-toolbar{
+  position:absolute;
+  left:24px;
+  top:24px;
+  z-index:8;
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  max-width:calc(100% - 48px);
+  padding:6px;
+  background:#fff;
+  border:1px solid var(--line-strong);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+}
+.selection-toolbar button{
+  min-height:32px;
+  font-size:12px;
+  padding:5px 8px;
+}
+
+.ai-panel{
+  min-width:0;
+  min-height:0;
+  border-left:1px solid var(--line);
+  background:#fbfaf6;
+  display:grid;
+  grid-template-rows:auto 1fr auto;
+}
+.ai-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  min-height:50px;
+  padding:8px 10px;
+  border-bottom:1px solid var(--line);
+}
+.ai-head strong{font-size:15px}
+.ai-body{
+  min-height:0;
+  overflow:auto;
+  padding:10px;
+  display:grid;
+  grid-template-rows:auto auto minmax(190px,1fr) auto;
+  gap:10px;
+  -webkit-overflow-scrolling:touch;
+}
+.ai-mode{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+}
+.ai-mode select,.ai-mode input{
+  height:38px;
+  padding:0 9px;
+  width:100%;
+}
+#aiPrompt{
+  width:100%;
+  height:92px;
+  padding:10px;
+}
+#aiOutput{
+  width:100%;
+  min-height:220px;
+  height:100%;
+  padding:12px;
+  background:#fff;
+}
+.ai-buttons{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+}
+.ai-buttons button{
+  min-height:40px;
+}
+.ai-foot{
+  padding:8px 10px;
+  border-top:1px solid var(--line);
+  display:flex;
+  gap:8px;
+  align-items:center;
+  justify-content:space-between;
+  color:var(--muted);
+  font-size:12px;
+}
+
+.drawer{
+  position:absolute;
+  inset:var(--topbar) 0 0 0;
+  z-index:30;
+  display:grid;
+  grid-template-columns:minmax(280px,520px) 1fr;
+  background:rgba(23,32,31,.28);
+}
+.drawer-panel{
+  min-height:0;
+  background:#fff;
+  box-shadow:var(--shadow);
+  display:grid;
+  grid-template-rows:auto 1fr;
+}
+.drawer-head{
+  min-height:54px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:10px 12px;
+  border-bottom:1px solid var(--line);
+}
+.drawer-body{
+  min-height:0;
+  overflow:auto;
+  padding:12px;
+  -webkit-overflow-scrolling:touch;
+}
+.form-grid{
+  display:grid;
+  gap:10px;
+}
+.form-row{
+  display:grid;
+  gap:5px;
+}
+.form-row label{
+  font-size:12px;
+  color:var(--muted);
+}
+.form-row input,.form-row select,.form-row textarea{
+  width:100%;
+  min-height:38px;
+  padding:8px 10px;
+}
+.form-row textarea{
+  min-height:120px;
+}
+.panel-section{
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  background:#fff;
+  padding:10px;
+  margin-bottom:10px;
+}
+.panel-title{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-bottom:8px;
+}
+.panel-title strong{font-size:14px}
+.rule-row,.version-row,.character-row{
+  display:grid;
+  gap:7px;
+  padding:10px;
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  margin-bottom:8px;
+  background:#fff;
+}
+.rule-row textarea,.json-editor{
+  width:100%;
+  min-height:110px;
+  padding:10px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  font-size:12px;
+  line-height:1.55;
+}
+.row-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  align-items:center;
+}
+.empty{
+  color:var(--muted);
+  text-align:center;
+  padding:28px 12px;
+  border:1px dashed var(--line-strong);
+  border-radius:var(--radius);
+  background:#fff;
+}
+.toast{
+  position:fixed;
+  left:50%;
+  bottom:calc(16px + env(safe-area-inset-bottom));
+  transform:translateX(-50%);
+  z-index:60;
+  max-width:min(560px,calc(100vw - 24px));
+  background:#17201f;
+  color:#fff;
+  padding:10px 12px;
+  border-radius:8px;
+  box-shadow:var(--shadow);
+  font-size:13px;
+}
+.recovery-banner{
+  position:fixed;
+  left:12px;
+  right:12px;
+  bottom:calc(12px + env(safe-area-inset-bottom));
+  z-index:55;
+  background:#fff;
+  border:1px solid #dfba66;
+  border-left:5px solid var(--amber);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  padding:10px;
+  display:grid;
+  grid-template-columns:1fr auto;
+  gap:10px;
+  align-items:center;
+}
+.mobile-nav{
+  display:none;
+}
+
+@media (max-width:1100px){
+  :root{--sidebar:250px;--ai:350px}
+  .status-pill{display:none}
+}
+
+@media (max-width:860px){
+  body{overflow:hidden}
+  .topbar{
+    grid-template-columns:auto 1fr auto;
+    gap:8px;
+  }
+  .brand-title span{display:none}
+  .project-switcher select{width:100%}
+  .top-actions .desktop-only{display:none}
+  .shell{
+    grid-template-columns:1fr;
+    grid-template-rows:1fr;
+  }
+  .sidebar,.ai-panel{
+    position:fixed;
+    top:var(--topbar);
+    bottom:calc(52px + env(safe-area-inset-bottom));
+    width:min(88vw,380px);
+    z-index:35;
+    box-shadow:var(--shadow);
+    transform:translateX(-105%);
+    transition:transform .18s ease;
+  }
+  .sidebar.open{transform:translateX(0)}
+  .ai-panel{
+    right:0;
+    transform:translateX(105%);
+    border-left:1px solid var(--line);
+  }
+  .ai-panel.open{transform:translateX(0)}
+  .main{
+    grid-template-rows:auto 1fr auto;
+    min-height:0;
+  }
+  .editor-head{
+    grid-template-columns:1fr;
+    gap:8px;
+    padding:8px;
+  }
+  .editor-actions{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+  }
+  .editor-actions button{
+    min-height:38px;
+    padding:6px 4px;
+    font-size:12px;
+  }
+  .editor-wrap{padding:8px}
+  #mainEditor{
+    font-size:17px;
+    line-height:1.86;
+    padding:16px;
+  }
+  .ai-body{
+    grid-template-rows:auto auto minmax(220px,1fr) auto;
+  }
+  .drawer{
+    top:var(--topbar);
+    bottom:calc(52px + env(safe-area-inset-bottom));
+    grid-template-columns:1fr;
+  }
+  .drawer-panel{width:100%}
+  .drawer-scrim{display:none}
+  .mobile-nav{
+    position:fixed;
+    left:0;
+    right:0;
+    bottom:0;
+    z-index:40;
+    height:calc(52px + env(safe-area-inset-bottom));
+    padding:6px 8px calc(6px + env(safe-area-inset-bottom));
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:6px;
+    background:#fff;
+    border-top:1px solid var(--line);
+  }
+  .mobile-nav button{
+    min-height:40px;
+    padding:4px;
+    font-size:12px;
+  }
+  .editor-foot{
+    padding-bottom:6px;
+  }
+  .recovery-banner{
+    bottom:calc(62px + env(safe-area-inset-bottom));
+    grid-template-columns:1fr;
+  }
+}
+
+@media (max-width:520px){
+  .brand-title strong{font-size:14px}
+  .brand-mark{width:30px;height:30px}
+  .top-actions button{min-width:36px}
+  .project-switcher{gap:5px}
+  .chapter-tools{grid-template-columns:1fr auto}
+  .ai-mode{grid-template-columns:1fr}
+  .ai-buttons{grid-template-columns:1fr}
+  .title-wrap{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">超</div>
+      <div class="brand-title">
+        <strong>超级创作</strong>
+        <span>本地优先的 AI 长篇写作台</span>
+      </div>
+    </div>
+
+    <div class="project-switcher">
+      <select id="projectSelect" title="切换作品项目"></select>
+      <button id="newProjectBtn" class="icon" title="新建作品">+</button>
+    </div>
+
+    <div class="top-actions">
+      <span id="saveStatus" class="badge status-pill">准备就绪</span>
+      <button id="openSettingsBtn" class="desktop-only">AI 设置</button>
+      <button id="exportProjectBtn" class="desktop-only">导出</button>
+      <button id="importBtn" class="desktop-only">导入</button>
+      <input id="importFile" class="hidden" type="file" accept="application/json,.json,.txt">
+    </div>
+  </header>
+
+  <main class="shell">
+    <aside id="sidebar" class="sidebar">
+  <div class="side-mobile-head">
+    <strong id="sideMobileTitle">章节</strong>
+    <button id="closeSidebarBtn" class="icon" title="收起侧边栏">×</button>
+  </div>
+
+  <div class="side-tabs">
+        <button data-side-tab="chapters" class="active">章节</button>
+        <button data-side-tab="memory">记忆</button>
+        <button data-side-tab="rules">铁则</button>
+        <button data-side-tab="versions">版本</button>
+      </div>
+      <div class="chapter-tools">
+        <input id="chapterSearch" placeholder="搜索章节">
+        <button id="addChapterBtn" class="primary">新增</button>
+      </div>
+      <div id="sideContent" class="chapter-list"></div>
+    </aside>
+
+    <section class="main">
+      <div class="editor-head">
+        <div class="title-wrap">
+          <input id="chapterTitle" placeholder="章节标题">
+          <span id="chapterBadge" class="badge">未选择章节</span>
+        </div>
+        <div class="editor-actions">
+          <button id="manualSaveBtn">保存</button>
+          <button id="snapshotBtn">快照</button>
+          <button id="memoryRefreshBtn">刷新记忆</button>
+          <button id="toggleAiBtn" class="primary">AI</button>
+        </div>
+      </div>
+
+      <div class="editor-wrap">
+        <textarea id="mainEditor" spellcheck="false" placeholder="在这里开始写作。每个作品、每个章节都会独立保存到本地。"></textarea>
+        <div id="selectionToolbar" class="selection-toolbar hidden">
+          <button data-ai-action="continue">续写</button>
+          <button data-ai-action="polish">润色</button>
+          <button data-ai-action="tense">紧张</button>
+          <button data-ai-action="rules">铁则优化</button>
+          <button data-ai-action="expand">扩写</button>
+          <button data-ai-action="compress">精简</button>
+        </div>
+      </div>
+
+      <div class="editor-foot">
+        <span id="editorStats">0 字 · 0 段 · 本地待命</span>
+        <span id="taskStatus">无后台任务</span>
+      </div>
+    </section>
+
+    <aside id="aiPanel" class="ai-panel">
+      <div class="ai-head">
+        <strong>AI 创作面板</strong>
+        <div class="row-actions">
+          <button id="clearAiBtn" class="icon" title="清空 AI 文本">×</button>
+          <button id="closeAiBtn" class="icon" title="关闭">›</button>
+        </div>
+      </div>
+      <div class="ai-body">
+        <div class="ai-mode">
+          <select id="aiAction">
+            <option value="chapter">写一章</option>
+            <option value="continue">续写</option>
+            <option value="polish">润色语言</option>
+            <option value="tense">改写为紧张风格</option>
+            <option value="rules">按铁规则优化</option>
+            <option value="expand">扩写细节</option>
+            <option value="compress">压缩精简</option>
+          </select>
+          <input id="targetLength" type="number" min="200" max="12000" step="100" value="3000" title="目标字数">
+        </div>
+        <textarea id="aiPrompt" placeholder="输入本次 AI 创作要求。AI 会自动读取当前项目记忆档案、铁规则和当前章节上下文。"></textarea>
+        <textarea id="aiOutput" spellcheck="false" placeholder="AI 生成内容会流式显示在这里。这里可以直接编辑，然后采纳到主文档。"></textarea>
+        <div class="ai-buttons">
+          <button id="startAiBtn" class="primary">开始生成</button>
+          <button id="stopAiBtn" class="danger" disabled>停止</button>
+          <button id="adoptAiBtn">采纳</button>
+          <button id="adoptContinueBtn">插入并继续</button>
+        </div>
+      </div>
+      <div class="ai-foot">
+        <span id="aiState">AI 待命</span>
+        <span id="modelState">未配置模型</span>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<nav class="mobile-nav">
+  <button id="mobileChaptersBtn">章节</button>
+  <button id="mobileMemoryBtn">记忆</button>
+  <button id="mobileRulesBtn">铁则</button>
+  <button id="mobileAiBtn" class="primary">AI</button>
+  <button id="mobileMoreBtn">更多</button>
+</nav>
+<div id="mobileBackdrop" class="mobile-backdrop hidden">
+    </div>
+<div id="drawer" class="drawer hidden">
+  <section class="drawer-panel">
+    <div class="drawer-head">
+      <strong id="drawerTitle">面板</strong>
+      <button id="drawerCloseBtn" class="icon">×</button>
+    </div>
+    <div id="drawerBody" class="drawer-body"></div>
+  </section>
+  <div id="drawerScrim" class="drawer-scrim"></div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<div id="recoveryBanner" class="recovery-banner hidden">
+  <div>
+    <strong>检测到未完全落库的本地快照</strong>
+    <div id="recoveryText" class="small muted"></div>
+  </div>
+  <div class="row-actions">
+    <button id="restoreSnapshotBtn" class="primary">恢复</button>
+    <button id="discardSnapshotBtn">忽略</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   超级创作 - JavaScript 主程序
+   设计原则：
+   1. 正文按项目、章节隔离，不把整本书塞进一个文本框。
+   2. IndexedDB 存完整数据，适合长篇与大文本。
+   3. localStorage 存压缩应急快照，浏览器崩溃后可恢复当前编辑状态。
+   4. AI 生成使用 OpenAI 兼容接口，支持模型读取、流式输出、中断。
+   5. 铁规则优先级最高，每次 AI 请求都会带入。
+   ========================================================= */
+
+(function(){
+'use strict';
+
+/* ---------- 基础工具：ID、时间、DOM、节流、防抖 ---------- */
+const APP_NAME = '超级创作';
+const DB_NAME = 'super_creation_local_db';
+const DB_VERSION = 1;
+const SNAPSHOT_KEY = 'super_creation_compressed_emergency_snapshot_v1';
+const SETTINGS_KEY = 'super_creation_global_settings_v1';
+
+const $ = (id) => document.getElementById(id);
+
+function uid(prefix){
+  return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,10);
+}
+function isoNow(){
+  return new Date().toISOString();
+}
+function sleep(ms){
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+function debounce(fn, wait){
+  let timer = null;
+  return function(...args){
+    clearTimeout(timer);
+    timer = setTimeout(() => fn.apply(this,args), wait);
+  };
+}
+function throttle(fn, wait){
+  let last = 0;
+  let timer = null;
+  return function(...args){
+    const now = Date.now();
+    const left = wait - (now - last);
+    if(left <= 0){
+      clearTimeout(timer);
+      timer = null;
+      last = now;
+      fn.apply(this,args);
+    }else if(!timer){
+      timer = setTimeout(() => {
+        last = Date.now();
+        timer = null;
+        fn.apply(this,args);
+      }, left);
+    }
+  };
+}
+function safeJsonParse(text, fallback){
+  try{return JSON.parse(text)}catch(e){return fallback}
+}
+function clone(obj){
+  return JSON.parse(JSON.stringify(obj));
+}
+function countText(text){
+  const clean = String(text || '');
+  const chars = clean.replace(/\s/g,'').length;
+  const paragraphs = clean.split(/\n+/).filter(x => x.trim()).length;
+  return {chars, paragraphs};
+}
+function byOrder(a,b){
+  return (a.order || 0) - (b.order || 0) || String(a.createdAt).localeCompare(String(b.createdAt));
+}
+function escapeHtml(text){
+  return String(text || '').replace(/[&<>"']/g, ch => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[ch]));
+}
+function downloadFile(filename, text, mime){
+  const blob = new Blob([text], {type:mime || 'application/json;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+    a.remove();
+  }, 200);
+}
+function requestIdle(fn){
+  if('requestIdleCallback' in window){
+    window.requestIdleCallback(fn, {timeout:1200});
+  }else{
+    setTimeout(fn, 30);
+  }
+}
+
+/* ---------- localStorage 压缩快照：LZW + Base64 Unicode 安全封装 ---------- */
+const SnapshotCodec = {
+  encodeUnicode(text){
+    return unescape(encodeURIComponent(text));
+  },
+  decodeUnicode(binary){
+    return decodeURIComponent(escape(binary));
+  },
+  lzwCompress(input){
+    const dict = new Map();
+    const data = Array.from(input);
+    let phrase = data[0] || '';
+    let code = 256;
+    const out = [];
+    for(let i=1;i<data.length;i++){
+      const curr = data[i];
+      const combo = phrase + curr;
+      if(dict.has(combo)){
+        phrase = combo;
+      }else{
+        out.push(phrase.length > 1 ? dict.get(phrase) : phrase.charCodeAt(0));
+        dict.set(combo, code++);
+        phrase = curr;
+      }
+    }
+    if(phrase){
+      out.push(phrase.length > 1 ? dict.get(phrase) : phrase.charCodeAt(0));
+    }
+    return out.map(c => String.fromCharCode(c)).join('');
+  },
+  lzwDecompress(input){
+    const data = Array.from(input).map(ch => ch.charCodeAt(0));
+    if(!data.length) return '';
+    const dict = new Map();
+    let currChar = String.fromCharCode(data[0]);
+    let oldPhrase = currChar;
+    const out = [currChar];
+    let code = 256;
+    for(let i=1;i<data.length;i++){
+      const currCode = data[i];
+      let phrase;
+      if(currCode < 256){
+        phrase = String.fromCharCode(currCode);
+      }else{
+        phrase = dict.get(currCode) || (oldPhrase + currChar);
+      }
+      out.push(phrase);
+      currChar = phrase.charAt(0);
+      dict.set(code++, oldPhrase + currChar);
+      oldPhrase = phrase;
+    }
+    return out.join('');
+  },
+  toBase64(binary){
+    return btoa(binary);
+  },
+  fromBase64(text){
+    return atob(text);
+  },
+  pack(obj){
+    const json = JSON.stringify(obj);
+    const binary = this.encodeUnicode(json);
+    const compressed = this.lzwCompress(binary);
+    return this.toBase64(compressed);
+  },
+  unpack(text){
+    const compressed = this.fromBase64(text);
+    const binary = this.lzwDecompress(compressed);
+    const json = this.decodeUnicode(binary);
+    return JSON.parse(json);
+  }
+};
+
+/* ---------- IndexedDB 数据层：完整本地所有权 ---------- */
+const DB = {
+  db:null,
+  open(){
+    return new Promise((resolve,reject)=>{
+      const req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = (event) => {
+        const db = event.target.result;
+        if(!db.objectStoreNames.contains('projects')){
+          const s = db.createObjectStore('projects', {keyPath:'id'});
+          s.createIndex('updatedAt','updatedAt');
+        }
+        if(!db.objectStoreNames.contains('chapters')){
+          const s = db.createObjectStore('chapters', {keyPath:'id'});
+          s.createIndex('projectId','projectId');
+          s.createIndex('projectOrder',['projectId','order']);
+          s.createIndex('updatedAt','updatedAt');
+        }
+        if(!db.objectStoreNames.contains('memories')){
+          const s = db.createObjectStore('memories', {keyPath:'projectId'});
+          s.createIndex('updatedAt','updatedAt');
+        }
+        if(!db.objectStoreNames.contains('rules')){
+          const s = db.createObjectStore('rules', {keyPath:'id'});
+          s.createIndex('projectId','projectId');
+          s.createIndex('priority',['projectId','priority']);
+        }
+        if(!db.objectStoreNames.contains('versions')){
+          const s = db.createObjectStore('versions', {keyPath:'id'});
+          s.createIndex('projectId','projectId');
+          s.createIndex('createdAt','createdAt');
+        }
+        if(!db.objectStoreNames.contains('settings')){
+          db.createObjectStore('settings', {keyPath:'key'});
+        }
+      };
+      req.onsuccess = () => {
+        this.db = req.result;
+        resolve(this.db);
+      };
+      req.onerror = () => reject(req.error);
+    });
+  },
+  tx(store, mode){
+    return this.db.transaction(store, mode).objectStore(store);
+  },
+  get(store, key){
+    return new Promise((resolve,reject)=>{
+      const req = this.tx(store,'readonly').get(key);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+  },
+  put(store, value){
+    return new Promise((resolve,reject)=>{
+      const req = this.tx(store,'readwrite').put(value);
+      req.onsuccess = () => resolve(value);
+      req.onerror = () => reject(req.error);
+    });
+  },
+  delete(store, key){
+    return new Promise((resolve,reject)=>{
+      const req = this.tx(store,'readwrite').delete(key);
+      req.onsuccess = () => resolve(true);
+      req.onerror = () => reject(req.error);
+    });
+  },
+  all(store){
+    return new Promise((resolve,reject)=>{
+      const req = this.tx(store,'readonly').getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+  },
+  byIndex(store, indexName, value){
+    return new Promise((resolve,reject)=>{
+      const req = this.tx(store,'readonly').index(indexName).getAll(value);
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+  },
+  clearProject(projectId){
+    return new Promise((resolve,reject)=>{
+      const tx = this.db.transaction(['projects','chapters','memories','rules','versions'],'readwrite');
+      tx.objectStore('projects').delete(projectId);
+      for(const storeName of ['chapters','rules','versions']){
+        const store = tx.objectStore(storeName);
+        const idx = store.index('projectId');
+        idx.openCursor(IDBKeyRange.only(projectId)).onsuccess = (e) => {
+          const cursor = e.target.result;
+          if(cursor){
+            cursor.delete();
+            cursor.continue();
+          }
+        };
+      }
+      tx.objectStore('memories').delete(projectId);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+};
+
+/* ---------- 默认项目、记忆档案、铁规则 ---------- */
+function defaultArchive(projectName){
+  return {
+    project: projectName,
+    last_updated: isoNow(),
+    version: 1,
+    characters: [],
+    timeline: [],
+    worldbuilding: {
+      cultivation_realms: [],
+      factions: [],
+      special_rules: [],
+      locations: []
+    },
+    foreshadowings: [],
+    style_guide: {
+      narrative_tense: 'past',
+      point_of_view: 'third_person_limited',
+      protagonist_pov: '',
+      average_chapter_length: 3000,
+      tone_keywords: [],
+      forbidden_patterns: []
+    },
+    pending_ai_analysis: []
+  };
+}
+function defaultProject(name){
+  return {
+    id: uid('project'),
+    name: name || '未命名作品',
+    createdAt: isoNow(),
+    updatedAt: isoNow(),
+    activeChapterId: null,
+    aiConfig: {
+      baseUrl: 'https://api.openai.com/v1',
+      apiKey: '',
+      model: '',
+      temperature: 0.8,
+      autoMemory: true
+    }
+  };
+}
+function defaultChapter(projectId, order, title){
+  return {
+    id: uid('chapter'),
+    projectId,
+    title: title || ('第' + order + '章'),
+    order,
+    content: '',
+    wordCount: 0,
+    createdAt: isoNow(),
+    updatedAt: isoNow(),
+    savedAt: isoNow()
+  };
+}
+function defaultRules(projectId){
+  return [
+    {
+      id: uid('rule'),
+      projectId,
+      priority: 1,
+      enabled: true,
+      text: '不得违反已经写入记忆档案的人物生死、伤残、物品归属、能力等级、时间线、地理方位和专有名词。',
+      createdAt: isoNow(),
+      updatedAt: isoNow()
+    },
+    {
+      id: uid('rule'),
+      projectId,
+      priority: 2,
+      enabled: true,
+      text: 'AI 每次生成都必须优先服从铁规则；如果用户要求与铁规则冲突，必须在创作前规避冲突并保持剧情自洽。',
+      createdAt: isoNow(),
+      updatedAt: isoNow()
+    },
+    {
+      id: uid('rule'),
+      projectId,
+      priority: 3,
+      enabled: true,
+      text: '一次生成以一个完整章节或一个完整段落为单位，完成后暂停，等待作者下一步指令。',
+      createdAt: isoNow(),
+      updatedAt: isoNow()
+    }
+  ];
+}
+
+/* ---------- 全局状态 ---------- */
+const State = {
+  projects: [],
+  project: null,
+  chapters: [],
+  chapter: null,
+  memory: null,
+  rules: [],
+  versions: [],
+  sideTab: 'chapters',
+  editorDirty: false,
+  currentSelection: {start:0,end:0,text:''},
+  aiAbort:null,
+  aiBusy:false,
+  backgroundBusy:false,
+  pendingSwitchProjectId:null,
+  saveTimer:null,
+  memoryTimer:null,
+  lastSnapshotAt:0
+};
+
+/* ---------- UI 状态与提示 ---------- */
+function toast(message, ms){
+  const node = $('toast');
+  node.textContent = message;
+  node.classList.remove('hidden');
+  clearTimeout(node._timer);
+  node._timer = setTimeout(()=>node.classList.add('hidden'), ms || 2200);
+}
+function setSaveStatus(text, kind){
+  const node = $('saveStatus');
+  node.textContent = text;
+  node.className = 'badge status-pill' + (kind ? ' ' + kind : '');
+}
+function setTaskStatus(text){
+  $('taskStatus').textContent = text;
+}
+function setAiState(text){
+  $('aiState').textContent = text;
+}
+function setModelState(){
+  const cfg = State.project && State.project.aiConfig;
+  $('modelState').textContent = cfg && cfg.model ? cfg.model : '未配置模型';
+}
+function isMobile(){
+  return window.matchMedia('(max-width:860px)').matches;
+}
+function showMobileBackdrop(){
+  if(isMobile() && $('mobileBackdrop')){
+    $('mobileBackdrop').classList.remove('hidden');
+  }
+}
+
+function hideMobileBackdrop(){
+  if($('mobileBackdrop')){
+    $('mobileBackdrop').classList.add('hidden');
+  }
+}
+
+function sidebarIsOpen(){
+  return $('sidebar').classList.contains('open');
+}
+
+function aiPanelIsOpen(){
+  return $('aiPanel').classList.contains('open');
+}
+
+function closeMobilePanels(){
+  $('sidebar').classList.remove('open');
+  $('aiPanel').classList.remove('open');
+  hideMobileBackdrop();
+}
+
+function openSidebar(){
+  $('sidebar').classList.add('open');
+  $('aiPanel').classList.remove('open');
+  showMobileBackdrop();
+}
+
+function closeSidebar(){
+  $('sidebar').classList.remove('open');
+  if(!aiPanelIsOpen()){
+    hideMobileBackdrop();
+  }
+}
+
+function openAiPanel(){
+  $('aiPanel').classList.add('open');
+  if(isMobile()){
+    $('sidebar').classList.remove('open');
+    showMobileBackdrop();
+  }
+}
+
+function closeAiPanel(){
+  $('aiPanel').classList.remove('open');
+  if(!sidebarIsOpen()){
+    hideMobileBackdrop();
+  }
+}
+
+function setSideTab(tab){
+  State.sideTab = tab;
+  document.querySelectorAll('[data-side-tab]').forEach(b=>{
+    b.classList.toggle('active', b.dataset.sideTab === tab);
+  });
+
+  const titleMap = {
+    chapters:'章节',
+    memory:'记忆',
+    rules:'铁则',
+    versions:'版本'
+  };
+  if($('sideMobileTitle')){
+    $('sideMobileTitle').textContent = titleMap[tab] || '面板';
+  }
+
+  renderSideContent();
+}
+
+function toggleSidebarTab(tab){
+  if(isMobile() && sidebarIsOpen() && State.sideTab === tab){
+    closeSidebar();
+    return;
+  }
+  setSideTab(tab);
+  openSidebar();
+}
+function openDrawer(title, html){
+  $('drawerTitle').textContent = title;
+  $('drawerBody').innerHTML = html;
+  $('drawer').classList.remove('hidden');
+}
+function closeDrawer(){
+  $('drawer').classList.add('hidden');
+  $('drawerBody').innerHTML = '';
+}
+
+/* ---------- 初始化与项目管理 ---------- */
+async function boot(){
+  await DB.open();
+  await loadProjects();
+  await ensureFirstProject();
+  bindEvents();
+  await switchProject(State.projects[0].id, true);
+  await detectEmergencySnapshot();
+  setSaveStatus('准备就绪','ok');
+}
+async function loadProjects(){
+  State.projects = (await DB.all('projects')).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
+  renderProjectSelect();
+}
+async function ensureFirstProject(){
+  if(State.projects.length) return;
+  const project = defaultProject('我的第一部作品');
+  await DB.put('projects', project);
+  await DB.put('memories', {projectId:project.id, archive:defaultArchive(project.name), updatedAt:isoNow()});
+  for(const rule of defaultRules(project.id)) await DB.put('rules', rule);
+  const chapter = defaultChapter(project.id, 1, '第一章');
+  project.activeChapterId = chapter.id;
+  await DB.put('chapters', chapter);
+  await DB.put('projects', project);
+  State.projects = [project];
+}
+function renderProjectSelect(){
+  const select = $('projectSelect');
+  select.innerHTML = '';
+  for(const p of State.projects){
+    const opt = document.createElement('option');
+    opt.value = p.id;
+    opt.textContent = p.name;
+    select.appendChild(opt);
+  }
+  if(State.project) select.value = State.project.id;
+}
+async function createProject(){
+  const name = prompt('请输入作品名称', '新作品');
+  if(!name || !name.trim()) return;
+  const project = defaultProject(name.trim());
+  const chapter = defaultChapter(project.id, 1, '第一章');
+  project.activeChapterId = chapter.id;
+  await DB.put('projects', project);
+  await DB.put('chapters', chapter);
+  await DB.put('memories', {projectId:project.id, archive:defaultArchive(project.name), updatedAt:isoNow()});
+  for(const rule of defaultRules(project.id)) await DB.put('rules', rule);
+  await loadProjects();
+  await switchProject(project.id, true);
+  toast('作品已创建');
+}
+async function switchProject(projectId, force){
+  if(!force && State.project && projectId !== State.project.id && (State.aiBusy || State.backgroundBusy)){
+    State.pendingSwitchProjectId = projectId;
+    setTaskStatus('后台任务完成后切换项目');
+    toast('当前项目后台任务仍在执行，完成后自动切换');
+    $('projectSelect').value = State.project.id;
+    return;
+  }
+  await flushCurrentChapter();
+  const project = await DB.get('projects', projectId);
+  if(!project) return;
+  State.project = project;
+  State.chapters = (await DB.byIndex('chapters','projectId',project.id)).sort(byOrder);
+  State.memory = await DB.get('memories', project.id);
+  State.rules = (await DB.byIndex('rules','projectId',project.id)).sort((a,b)=>(a.priority||0)-(b.priority||0));
+  State.versions = (await DB.byIndex('versions','projectId',project.id)).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+  if(!State.memory){
+    State.memory = {projectId:project.id, archive:defaultArchive(project.name), updatedAt:isoNow()};
+    await DB.put('memories', State.memory);
+  }
+  if(!State.chapters.length){
+    const chapter = defaultChapter(project.id, 1, '第一章');
+    await DB.put('chapters', chapter);
+    project.activeChapterId = chapter.id;
+    await DB.put('projects', project);
+    State.chapters = [chapter];
+  }
+  const active = State.chapters.find(c => c.id === project.activeChapterId) || State.chapters[0];
+  State.chapter = active;
+  $('projectSelect').value = project.id;
+  $('chapterTitle').value = active.title || '';
+  $('mainEditor').value = active.content || '';
+  State.editorDirty = false;
+  renderProjectSelect();
+  renderSideContent();
+  updateStats();
+  setModelState();
+  setSaveStatus('已打开：' + project.name, 'ok');
+  writeEmergencySnapshot();
+}
+async function runPendingSwitchIfNeeded(){
+  if(State.pendingSwitchProjectId && !State.aiBusy && !State.backgroundBusy){
+    const id = State.pendingSwitchProjectId;
+    State.pendingSwitchProjectId = null;
+    await switchProject(id, true);
+  }
+}
+
+/* ---------- 章节管理 ---------- */
+async function addChapter(){
+  if(!State.project) return;
+  await flushCurrentChapter();
+  const nextOrder = State.chapters.length ? Math.max(...State.chapters.map(c=>c.order || 0)) + 1 : 1;
+  const chapter = defaultChapter(State.project.id, nextOrder, '第' + nextOrder + '章');
+  await DB.put('chapters', chapter);
+  State.chapters.push(chapter);
+  State.chapters.sort(byOrder);
+  State.project.activeChapterId = chapter.id;
+  State.project.updatedAt = isoNow();
+  await DB.put('projects', State.project);
+  await selectChapter(chapter.id);
+  toast('章节已新增');
+}
+async function selectChapter(chapterId){
+  if(State.chapter && chapterId === State.chapter.id) return;
+  await flushCurrentChapter();
+  const chapter = State.chapters.find(c => c.id === chapterId) || await DB.get('chapters', chapterId);
+  if(!chapter) return;
+  State.chapter = chapter;
+  State.project.activeChapterId = chapter.id;
+  State.project.updatedAt = isoNow();
+  await DB.put('projects', State.project);
+  $('chapterTitle').value = chapter.title || '';
+  $('mainEditor').value = chapter.content || '';
+  State.editorDirty = false;
+  renderSideContent();
+  updateStats();
+  writeEmergencySnapshot();
+}
+async function deleteChapter(chapterId){
+  if(State.chapters.length <= 1){
+    toast('至少保留一个章节');
+    return;
+  }
+  const chapter = State.chapters.find(c=>c.id===chapterId);
+  if(!chapter) return;
+  if(!confirm('删除章节《' + chapter.title + '》？此操作不会删除版本快照。')) return;
+  await DB.delete('chapters', chapterId);
+  State.chapters = State.chapters.filter(c=>c.id!==chapterId);
+  if(State.chapter && State.chapter.id === chapterId){
+    await selectChapter(State.chapters[0].id);
+  }else{
+    renderSideContent();
+  }
+  toast('章节已删除');
+}
+async function renameChapterTitle(){
+  if(!State.chapter) return;
+  State.chapter.title = $('chapterTitle').value.trim() || '未命名章节';
+  State.chapter.updatedAt = isoNow();
+  State.editorDirty = true;
+  scheduleSave();
+}
+function renderSideContent(){
+  if(State.sideTab === 'chapters') renderChapterList();
+  if(State.sideTab === 'memory') renderMemoryPanel();
+  if(State.sideTab === 'rules') renderRulesPanel();
+  if(State.sideTab === 'versions') renderVersionsPanel();
+}
+function renderChapterList(){
+  const box = $('sideContent');
+  const key = $('chapterSearch').value.trim().toLowerCase();
+  const chapters = State.chapters.filter(c => !key || (c.title || '').toLowerCase().includes(key) || String(c.order).includes(key));
+  box.innerHTML = '';
+  if(!chapters.length){
+    box.innerHTML = '<div class="empty">没有匹配章节</div>';
+    return;
+  }
+  const frag = document.createDocumentFragment();
+  for(const c of chapters){
+    const row = document.createElement('div');
+    row.className = 'chapter-row' + (State.chapter && State.chapter.id === c.id ? ' active' : '');
+    row.dataset.id = c.id;
+    row.innerHTML =
+      '<div><div class="chapter-title">' + escapeHtml(c.title || '未命名章节') + '</div>' +
+      '<div class="chapter-meta">第 ' + escapeHtml(c.order) + ' 章 · ' + escapeHtml(c.wordCount || 0) + ' 字</div></div>' +
+      '<div class="chapter-row-actions"><button class="icon" data-del-chapter="' + escapeHtml(c.id) + '" title="删除">×</button></div>';
+    row.addEventListener('click', (e)=>{
+      const del = e.target.closest('[data-del-chapter]');
+      if(del){ e.stopPropagation(); deleteChapter(del.dataset.delChapter); return; }
+      selectChapter(c.id);
+      if(isMobile()) closeSidebar();
+    });
+    frag.appendChild(row);
+  }
+  box.appendChild(frag);
+}
+
+/* ---------- 编辑器保存、双写互备、崩溃恢复 ---------- */
+function updateStats(){
+  const text = $('mainEditor').value || '';
+  const stats = countText(text);
+  $('editorStats').textContent = stats.chars + ' 字 · ' + stats.paragraphs + ' 段 · ' + (State.editorDirty ? '待保存' : '已保存');
+  if(State.chapter){
+    $('chapterBadge').textContent = '第 ' + State.chapter.order + ' 章';
+  }else{
+    $('chapterBadge').textContent = '未选择章节';
+  }
+}
+function onEditorInput(){
+  if(!State.chapter) return;
+  State.editorDirty = true;
+  State.chapter.content = $('mainEditor').value;
+  State.chapter.title = $('chapterTitle').value.trim() || State.chapter.title;
+  State.chapter.wordCount = countText(State.chapter.content).chars;
+  State.chapter.updatedAt = isoNow();
+  updateStats();
+  setSaveStatus('正在写入缓冲','warn');
+  scheduleSave();
+  scheduleEmergencySnapshot();
+  scheduleMemoryRefresh();
+}
+function scheduleSave(){
+  clearTimeout(State.saveTimer);
+  State.saveTimer = setTimeout(flushCurrentChapter, 480);
+}
+async function flushCurrentChapter(){
+  if(!State.chapter || !State.editorDirty) return;
+  const chapter = clone(State.chapter);
+  chapter.title = $('chapterTitle').value.trim() || chapter.title || '未命名章节';
+  chapter.content = $('mainEditor').value;
+  chapter.wordCount = countText(chapter.content).chars;
+  chapter.updatedAt = isoNow();
+  chapter.savedAt = isoNow();
+  State.chapter = chapter;
+  setSaveStatus('保存中','warn');
+  await DB.put('chapters', chapter);
+  if(State.project){
+    State.project.activeChapterId = chapter.id;
+    State.project.updatedAt = isoNow();
+    await DB.put('projects', State.project);
+  }
+  const idx = State.chapters.findIndex(c=>c.id===chapter.id);
+  if(idx >= 0) State.chapters[idx] = chapter;
+  State.editorDirty = false;
+  setSaveStatus('已保存','ok');
+  updateStats();
+  renderSideContent();
+  writeEmergencySnapshot();
+}
+function buildEmergencySnapshot(){
+  return {
+    app: APP_NAME,
+    schema: 1,
+    savedAt: isoNow(),
+    project: State.project ? {
+      id: State.project.id,
+      name: State.project.name,
+      activeChapterId: State.project.activeChapterId
+    } : null,
+    chapter: State.chapter ? {
+      id: State.chapter.id,
+      projectId: State.chapter.projectId,
+      title: $('chapterTitle').value.trim() || State.chapter.title,
+      order: State.chapter.order,
+      content: $('mainEditor').value,
+      wordCount: countText($('mainEditor').value).chars,
+      updatedAt: isoNow()
+    } : null,
+    memoryVersion: State.memory && State.memory.archive ? State.memory.archive.version : 0
+  };
+}
+function writeEmergencySnapshot(){
+  if(!State.project || !State.chapter) return;
+  try{
+    const payload = buildEmergencySnapshot();
+    const packed = SnapshotCodec.pack(payload);
+    localStorage.setItem(SNAPSHOT_KEY, packed);
+    State.lastSnapshotAt = Date.now();
+  }catch(e){
+    try{
+      const lite = buildEmergencySnapshot();
+      if(lite.chapter && lite.chapter.content.length > 180000){
+        lite.chapter.content = lite.chapter.content.slice(-180000);
+        lite.truncated = true;
+      }
+      localStorage.setItem(SNAPSHOT_KEY, SnapshotCodec.pack(lite));
+    }catch(err){
+      console.warn('localStorage snapshot failed', err);
+    }
+  }
+}
+function scheduleEmergencySnapshot(){
+  if(Date.now() - State.lastSnapshotAt < 800){
+    return;
+  }
+  requestIdle(writeEmergencySnapshot);
+}
+async function detectEmergencySnapshot(){
+  const raw = localStorage.getItem(SNAPSHOT_KEY);
+  if(!raw) return;
+  let snap = null;
+  try{ snap = SnapshotCodec.unpack(raw); }catch(e){ return; }
+  if(!snap || !snap.chapter || !snap.project) return;
+  const dbChapter = await DB.get('chapters', snap.chapter.id);
+  const snapTime = Date.parse(snap.chapter.updatedAt || snap.savedAt || 0);
+  const dbTime = Date.parse(dbChapter && (dbChapter.updatedAt || dbChapter.savedAt) || 0);
+  if(snapTime > dbTime + 1000){
+    $('recoveryText').textContent = '作品《' + snap.project.name + '》的《' + snap.chapter.title + '》有更新的应急快照。';
+    $('recoveryBanner').classList.remove('hidden');
+  }
+}
+async function restoreEmergencySnapshot(){
+  const raw = localStorage.getItem(SNAPSHOT_KEY);
+  if(!raw) return;
+  let snap = null;
+  try{ snap = SnapshotCodec.unpack(raw); }catch(e){ toast('快照无法解析'); return; }
+  if(!snap || !snap.chapter) return;
+  let project = await DB.get('projects', snap.project.id);
+  if(!project){
+    project = defaultProject(snap.project.name || '恢复的作品');
+    project.id = snap.project.id;
+    await DB.put('projects', project);
+    await DB.put('memories', {projectId:project.id, archive:defaultArchive(project.name), updatedAt:isoNow()});
+  }
+  const chapter = Object.assign(defaultChapter(project.id, snap.chapter.order || 1, snap.chapter.title || '恢复章节'), snap.chapter);
+  chapter.savedAt = isoNow();
+  await DB.put('chapters', chapter);
+  project.activeChapterId = chapter.id;
+  project.updatedAt = isoNow();
+  await DB.put('projects', project);
+  await loadProjects();
+  await switchProject(project.id, true);
+  $('recoveryBanner').classList.add('hidden');
+  toast('已从应急快照恢复');
+}
+function discardEmergencySnapshot(){
+  localStorage.removeItem(SNAPSHOT_KEY);
+  $('recoveryBanner').classList.add('hidden');
+  toast('已忽略应急快照');
+}
+
+/* ---------- AI 设置与模型读取 ---------- */
+function openSettings(){
+  const cfg = State.project ? State.project.aiConfig : {};
+  openDrawer('AI 设置', `
+    <div class="form-grid">
+      <div class="form-row">
+        <label>OpenAI 兼容 API 地址</label>
+        <input id="settingsBaseUrl" value="${escapeHtml(cfg.baseUrl || '')}" placeholder="https://api.openai.com/v1">
+      </div>
+      <div class="form-row">
+        <label>API KEY</label>
+        <input id="settingsApiKey" type="password" value="${escapeHtml(cfg.apiKey || '')}" placeholder="sk-...">
+      </div>
+      <div class="form-row">
+        <label>模型</label>
+        <select id="settingsModel"></select>
+      </div>
+      <div class="form-row">
+        <label>温度</label>
+        <input id="settingsTemperature" type="number" min="0" max="2" step="0.1" value="${escapeHtml(cfg.temperature == null ? 0.8 : cfg.temperature)}">
+      </div>
+      <div class="panel-section">
+        <label><input id="settingsAutoMemory" type="checkbox" ${cfg.autoMemory !== false ? 'checked' : ''}> AI 生成或正文保存后自动刷新记忆档案</label>
+      </div>
+      <div class="row-actions">
+        <button id="fetchModelsBtn">读取模型</button>
+        <button id="saveSettingsBtn" class="primary">保存设置</button>
+      </div>
+      <div id="settingsHint" class="small muted"></div>
+    </div>
+  `);
+  const select = $('settingsModel');
+  select.innerHTML = '';
+  if(cfg.model){
+    const opt = document.createElement('option');
+    opt.value = cfg.model;
+    opt.textContent = cfg.model;
+    select.appendChild(opt);
+  }
+  $('fetchModelsBtn').addEventListener('click', fetchModelsIntoSettings);
+  $('saveSettingsBtn').addEventListener('click', saveSettings);
+}
+async function fetchModelsIntoSettings(){
+  const baseUrl = $('settingsBaseUrl').value.trim().replace(/\/$/,'');
+  const apiKey = $('settingsApiKey').value.trim();
+  const hint = $('settingsHint');
+  if(!baseUrl || !apiKey){
+    hint.textContent = '请先填写 API 地址和 API KEY。';
+    return;
+  }
+  hint.textContent = '正在读取模型...';
+  try{
+    const res = await fetch(baseUrl + '/models', {
+      headers: {Authorization:'Bearer ' + apiKey}
+    });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    const json = await res.json();
+    const models = (json.data || []).map(m=>m.id).filter(Boolean).sort();
+    const select = $('settingsModel');
+    select.innerHTML = '';
+    for(const id of models){
+      const opt = document.createElement('option');
+      opt.value = id;
+      opt.textContent = id;
+      select.appendChild(opt);
+    }
+    if(State.project.aiConfig.model && models.includes(State.project.aiConfig.model)){
+      select.value = State.project.aiConfig.model;
+    }
+    hint.textContent = '已读取 ' + models.length + ' 个模型。';
+  }catch(e){
+    hint.textContent = '读取失败：' + e.message;
+  }
+}
+async function saveSettings(){
+  if(!State.project) return;
+  State.project.aiConfig = {
+    baseUrl: $('settingsBaseUrl').value.trim().replace(/\/$/,'') || 'https://api.openai.com/v1',
+    apiKey: $('settingsApiKey').value.trim(),
+    model: $('settingsModel').value.trim(),
+    temperature: Number($('settingsTemperature').value || 0.8),
+    autoMemory: $('settingsAutoMemory').checked
+  };
+  State.project.updatedAt = isoNow();
+  await DB.put('projects', State.project);
+  setModelState();
+  closeDrawer();
+  toast('AI 设置已保存');
+}
+
+/* ---------- AI Prompt 构建：铁规则优先级最高 ---------- */
+function enabledRulesText(){
+  return State.rules
+    .filter(r=>r.enabled)
+    .sort((a,b)=>(a.priority||0)-(b.priority||0))
+    .map(r=>'[' + r.priority + '] ' + r.text)
+    .join('\n');
+}
+function compactArchiveForPrompt(){
+  const archive = State.memory && State.memory.archive ? State.memory.archive : defaultArchive(State.project ? State.project.name : '未命名');
+  return JSON.stringify(archive, null, 2);
+}
+function selectedText(){
+  const el = $('mainEditor');
+  const start = el.selectionStart || 0;
+  const end = el.selectionEnd || 0;
+  return {
+    start,
+    end,
+    text: start !== end ? el.value.slice(start,end) : ''
+  };
+}
+function actionName(action){
+  return {
+    chapter:'写一章',
+    continue:'续写',
+    polish:'润色语言',
+    tense:'改写为紧张风格',
+    rules:'按铁规则优化',
+    expand:'扩写细节',
+    compress:'压缩精简'
+  }[action] || action;
+}
+function buildAiMessages(action, userPrompt){
+  const cfg = State.project.aiConfig || {};
+  const currentText = $('mainEditor').value || '';
+  const selection = selectedText();
+  const targetLength = Number($('targetLength').value || 3000);
+  const archive = compactArchiveForPrompt();
+  const rules = enabledRulesText() || '暂无铁规则，但仍需保持逻辑一致。';
+
+  const system = `
+你是《${State.project.name}》的专业小说创作引擎，不是聊天助手。
+你必须直接产出可用正文或可替换文本。
+最高优先级是【AI铁规则】，任何用户要求都不得凌驾于铁规则之上。
+
+【AI铁规则】
+${rules}
+
+【当前小说设定档案 JSON】
+${archive}
+
+【执行协议】
+1. 严格遵守设定档案中的人物状态、时间线、物品归属、地点、能力体系和风格。
+2. 如果动作是写一章或续写，输出小说正文，不输出分析解释。
+3. 如果动作是润色、紧张改写、扩写、精简，输出可直接替换原文的文本。
+4. 一次只完成当前任务，形成自然暂停点，不主动继续下一章。
+5. 避免上帝视角泄露未揭开的秘密。
+6. 不要输出 Markdown 标题，不要输出说明性前言。
+`.trim();
+
+  const task = `
+【本次动作】${actionName(action)}
+【目标字数】约 ${targetLength} 字
+【当前章节】${State.chapter ? State.chapter.title : '未命名章节'}
+【用户要求】
+${userPrompt || '无额外要求'}
+
+【选中文本】
+${selection.text || '无'}
+
+【当前章节全文】
+${currentText.slice(-24000)}
+`.trim();
+
+  return [
+    {role:'system', content:system},
+    {role:'user', content:task}
+  ];
+}
+async function callAiStream(messages, onDelta, signal){
+  const cfg = State.project.aiConfig || {};
+  if(!cfg.baseUrl || !cfg.apiKey || !cfg.model){
+    throw new Error('请先在 AI 设置中填写 API KEY 并选择模型');
+  }
+  const res = await fetch(cfg.baseUrl.replace(/\/$/,'') + '/chat/completions', {
+    method:'POST',
+    headers:{
+      'Content-Type':'application/json',
+      'Authorization':'Bearer ' + cfg.apiKey
+    },
+    body:JSON.stringify({
+      model:cfg.model,
+      messages,
+      temperature:cfg.temperature == null ? 0.8 : cfg.temperature,
+      stream:true
+    }),
+    signal
+  });
+  if(!res.ok){
+    const text = await res.text().catch(()=> '');
+    throw new Error('AI 请求失败 HTTP ' + res.status + ' ' + text.slice(0,300));
+  }
+  if(!res.body){
+    const json = await res.json();
+    const content = json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content;
+    if(content) onDelta(content);
+    return;
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder('utf-8');
+  let buffer = '';
+  while(true){
+    const {done,value} = await reader.read();
+    if(done) break;
+    buffer += decoder.decode(value, {stream:true});
+    const parts = buffer.split('\n');
+    buffer = parts.pop() || '';
+    for(const line of parts){
+      const trimmed = line.trim();
+      if(!trimmed || !trimmed.startsWith('data:')) continue;
+      const data = trimmed.slice(5).trim();
+      if(data === '[DONE]') return;
+      let json = null;
+      try{ json = JSON.parse(data); }catch(e){ continue; }
+      const delta = json.choices && json.choices[0] && json.choices[0].delta && json.choices[0].delta.content;
+      if(delta) onDelta(delta);
+    }
+  }
+}
+async function startAi(actionOverride, extraPrompt){
+  if(State.aiBusy){
+    toast('AI 正在生成');
+    return;
+  }
+  if(!State.project || !State.chapter) return;
+  await flushCurrentChapter();
+  const action = actionOverride || $('aiAction').value;
+  if(actionOverride) $('aiAction').value = actionOverride;
+  const prompt = extraPrompt != null ? extraPrompt : $('aiPrompt').value.trim();
+
+  State.aiBusy = true;
+  State.aiAbort = new AbortController();
+  $('startAiBtn').disabled = true;
+  $('stopAiBtn').disabled = false;
+  setAiState('生成中');
+  setTaskStatus('AI 正在为当前项目生成');
+  setSaveStatus('AI 生成中','warn');
+  openAiPanel();
+
+  try{
+    if(!extraPrompt) $('aiOutput').value = '';
+    const messages = buildAiMessages(action, prompt);
+    await callAiStream(messages, (delta)=>{
+      $('aiOutput').value += delta;
+      $('aiOutput').scrollTop = $('aiOutput').scrollHeight;
+    }, State.aiAbort.signal);
+    setAiState('生成完成，可编辑后采纳');
+    setSaveStatus('AI 完成','ok');
+    await createVersion('AI 生成前自动快照', true);
+    scheduleMemoryRefresh(true);
+  }catch(e){
+    if(e.name === 'AbortError'){
+      setAiState('已停止');
+      toast('AI 生成已停止');
+    }else{
+      setAiState('生成失败');
+      toast(e.message, 4200);
+    }
+  }finally{
+    State.aiBusy = false;
+    State.aiAbort = null;
+    $('startAiBtn').disabled = false;
+    $('stopAiBtn').disabled = true;
+    setTaskStatus('无后台任务');
+    await runPendingSwitchIfNeeded();
+  }
+}
+function stopAi(){
+  if(State.aiAbort) State.aiAbort.abort();
+}
+async function adoptAiText(andContinue){
+  const text = $('aiOutput').value;
+  if(!text.trim()){
+    toast('AI 面板没有可采纳内容');
+    return;
+  }
+  const el = $('mainEditor');
+  const start = el.selectionStart || el.value.length;
+  const end = el.selectionEnd || el.value.length;
+  const before = el.value.slice(0,start);
+  const after = el.value.slice(end);
+  const insert = (before && !before.endsWith('\n') ? '\n\n' : '') + text.trim() + (after && !after.startsWith('\n') ? '\n\n' : '');
+  el.value = before + insert + after;
+  const cursor = before.length + insert.length;
+  el.focus();
+  el.selectionStart = el.selectionEnd = cursor;
+  onEditorInput();
+  await flushCurrentChapter();
+  await createVersion('采纳 AI 内容', true);
+  toast('已采纳到正文');
+  if(andContinue){
+    $('aiOutput').value = '';
+    await startAi('continue', '基于刚刚插入后的正文，从当前位置自然续写。');
+  }
+}
+
+/* ---------- 选中文本悬浮工具栏 ---------- */
+function updateSelectionToolbar(){
+  const el = $('mainEditor');
+  const toolbar = $('selectionToolbar');
+  if(document.activeElement !== el){
+    toolbar.classList.add('hidden');
+    return;
+  }
+  const start = el.selectionStart || 0;
+  const end = el.selectionEnd || 0;
+  if(start === end){
+    toolbar.classList.add('hidden');
+    return;
+  }
+  State.currentSelection = {start,end,text:el.value.slice(start,end)};
+  toolbar.classList.remove('hidden');
+}
+function runSelectionAction(action){
+  const sel = selectedText();
+  if(!sel.text.trim()){
+    toast('请先选中一段正文');
+    return;
+  }
+  const promptMap = {
+    continue:'基于选中文本继续写下去，保持上下文一致。',
+    polish:'润色选中文本，提升语言质感，但不改变事实信息。',
+    tense:'将选中文本改写为更紧张、更有压迫感的风格。',
+    rules:'按铁规则检查并优化选中文本，修正潜在设定矛盾。',
+    expand:'扩写选中文本，增加动作、感官、场景与细节。',
+    compress:'压缩精简选中文本，保留关键信息，提升节奏。'
+  };
+  $('aiPrompt').value = promptMap[action] || '';
+  startAi(action, $('aiPrompt').value);
+}
+
+/* ---------- 记忆档案：AI 自动分析 + 本地保底更新 ---------- */
+function scheduleMemoryRefresh(immediate){
+  if(!State.project || !State.project.aiConfig || State.project.aiConfig.autoMemory === false) return;
+  clearTimeout(State.memoryTimer);
+  State.memoryTimer = setTimeout(()=>refreshMemory(false), immediate ? 50 : 1800);
+}
+function extractJsonFromText(text){
+  const raw = String(text || '').trim();
+  if(!raw) return null;
+  const fenced = raw.match(/```json\s*([\s\S]*?)```/i) || raw.match(/```\s*([\s\S]*?)```/);
+  if(fenced) return safeJsonParse(fenced[1], null);
+  const first = raw.indexOf('{');
+  const last = raw.lastIndexOf('}');
+  if(first >= 0 && last > first){
+    return safeJsonParse(raw.slice(first,last+1), null);
+  }
+  return safeJsonParse(raw, null);
+}
+function mergeArchive(oldArchive, update){
+  const archive = clone(oldArchive || defaultArchive(State.project.name));
+  if(update.full_archive && typeof update.full_archive === 'object'){
+    const full = update.full_archive;
+    full.project = full.project || archive.project;
+    full.version = (archive.version || 1) + 1;
+    full.last_updated = isoNow();
+    return full;
+  }
+
+  function appendUniqueArray(path, items, key){
+    if(!Array.isArray(items) || !items.length) return;
+    let target = archive;
+    for(const p of path){
+      if(!target[p]) target[p] = {};
+      target = target[p];
+    }
+    if(!Array.isArray(target)) return;
+    for(const item of items){
+      const exists = target.some(x => key && item[key] && x[key] === item[key]);
+      if(!exists) target.push(item);
+    }
+  }
+
+  appendUniqueArray(['characters'], update.new_characters, 'name');
+  appendUniqueArray(['timeline'], update.timeline_append ? [update.timeline_append] : [], 'chapter');
+  appendUniqueArray(['foreshadowings'], update.new_foreshadowings, 'id');
+  appendUniqueArray(['worldbuilding','locations'], update.new_locations, 'name');
+  appendUniqueArray(['worldbuilding','special_rules'], update.new_rules, 'rule');
+
+  if(Array.isArray(update.character_updates)){
+    for(const upd of update.character_updates){
+      const ch = archive.characters.find(c => c.id === upd.id || c.name === upd.name);
+      if(ch) Object.assign(ch, upd.patch || upd);
+    }
+  }
+  if(Array.isArray(update.foreshadowing_updates)){
+    for(const upd of update.foreshadowing_updates){
+      const f = archive.foreshadowings.find(x => x.id === upd.id);
+      if(f) Object.assign(f, upd);
+    }
+  }
+
+  archive.version = (archive.version || 1) + 1;
+  archive.last_updated = isoNow();
+  return archive;
+}
+function localMemoryFallback(){
+  const archive = clone(State.memory.archive || defaultArchive(State.project.name));
+  const chapterNo = State.chapter.order || State.chapters.findIndex(c=>c.id===State.chapter.id)+1;
+  const existing = archive.timeline.find(t=>t.chapter === chapterNo);
+  const text = $('mainEditor').value || '';
+  const stats = countText(text);
+  const entry = {
+    chapter: chapterNo,
+    title: State.chapter.title,
+    updatedAt: isoNow(),
+    duration: '待分析',
+    events: ['本章已保存，等待 AI 深度分析。'],
+    participating_characters: [],
+    locations_visited: [],
+    word_count: stats.chars
+  };
+  if(existing) Object.assign(existing, entry);
+  else archive.timeline.push(entry);
+  archive.pending_ai_analysis = archive.pending_ai_analysis || [];
+  if(!archive.pending_ai_analysis.some(x=>x.chapterId===State.chapter.id)){
+    archive.pending_ai_analysis.push({
+      chapterId: State.chapter.id,
+      chapter: chapterNo,
+      title: State.chapter.title,
+      reason: '未配置 AI 或分析失败，已执行本地保底记录。',
+      createdAt: isoNow()
+    });
+  }
+  archive.version = (archive.version || 1) + 1;
+  archive.last_updated = isoNow();
+  return archive;
+}
+async function refreshMemory(manual){
+  if(!State.project || !State.chapter || State.backgroundBusy) return;
+  State.backgroundBusy = true;
+  setTaskStatus('记忆档案后台刷新中');
+  try{
+    await flushCurrentChapter();
+    let newArchive = null;
+    const cfg = State.project.aiConfig || {};
+    if(cfg.apiKey && cfg.model){
+      const system = `
+你是小说设定档案维护引擎。
+请根据当前章节正文与旧档案，输出严格 JSON。
+不要输出解释，不要输出 Markdown。
+可以输出：
+{
+  "new_characters": [],
+  "new_locations": [],
+  "new_rules": [],
+  "new_foreshadowings": [],
+  "character_updates": [],
+  "foreshadowing_updates": [],
+  "timeline_append": {},
+  "contradictions": [],
+  "map_updates": {}
+}
+必须优先检测人物、物品、时间线、地理、能力体系矛盾。
+`.trim();
+      const user = `
+【旧档案】
+${JSON.stringify(State.memory.archive,null,2)}
+
+【当前章节】
+章节序号：${State.chapter.order}
+章节标题：${State.chapter.title}
+正文：
+${State.chapter.content.slice(-30000)}
+`.trim();
+      let output = '';
+      await callAiStream([
+        {role:'system',content:system},
+        {role:'user',content:user}
+      ], delta => output += delta, new AbortController().signal);
+      const update = extractJsonFromText(output);
+      if(update){
+        newArchive = mergeArchive(State.memory.archive, update);
+      }
+    }
+    if(!newArchive){
+      newArchive = localMemoryFallback();
+    }
+    State.memory.archive = newArchive;
+    State.memory.updatedAt = isoNow();
+    await DB.put('memories', State.memory);
+    if(manual) toast('记忆档案已刷新');
+    renderSideContent();
+  }catch(e){
+    State.memory.archive = localMemoryFallback();
+    State.memory.updatedAt = isoNow();
+    await DB.put('memories', State.memory);
+    if(manual) toast('AI 分析失败，已写入本地保底记忆');
+  }finally{
+    State.backgroundBusy = false;
+    setTaskStatus('无后台任务');
+    await runPendingSwitchIfNeeded();
+  }
+}
+function renderMemoryPanel(){
+  const box = $('sideContent');
+  const archive = State.memory && State.memory.archive ? State.memory.archive : defaultArchive(State.project.name);
+  const openForeshadow = (archive.foreshadowings || []).filter(f=>f.status !== 'resolved');
+  const chars = archive.characters || [];
+  box.innerHTML = `
+    <div class="panel-section">
+      <div class="panel-title"><strong>记忆档案</strong><span class="badge">v${escapeHtml(archive.version || 1)}</span></div>
+      <div class="small muted">人物 ${chars.length} · 伏笔 ${openForeshadow.length} 未回收 · 时间线 ${(archive.timeline || []).length}</div>
+      <div class="row-actions" style="margin-top:8px">
+        <button id="editMemoryBtn">编辑 JSON</button>
+        <button id="refreshMemoryBtn2" class="primary">刷新</button>
+        <button id="exportMemoryBtn">导出</button>
+      </div>
+    </div>
+    <div class="panel-section">
+      <div class="panel-title"><strong>待办提醒</strong></div>
+      ${openForeshadow.length ? openForeshadow.slice(0,8).map(f=>`
+        <div class="small" style="margin-bottom:6px">
+          <span class="badge warn">${escapeHtml(f.id || '伏笔')}</span>
+          ${escapeHtml(f.description || f.planted_detail || '未命名伏笔')}
+        </div>
+      `).join('') : '<div class="empty">暂无未回收伏笔</div>'}
+    </div>
+    <div class="panel-section">
+      <div class="panel-title"><strong>角色工作室</strong><button id="openCharactersBtn">打开</button></div>
+      ${chars.length ? chars.slice(0,8).map(c=>`
+        <div class="character-row">
+          <strong>${escapeHtml(c.name || c.temp_name || c.id || '未命名')}</strong>
+          <div class="small muted">${escapeHtml(c.status || '状态未知')} · ${escapeHtml(c.faction || '无势力')}</div>
+        </div>
+      `).join('') : '<div class="empty">暂无角色</div>'}
+    </div>
+  `;
+  $('editMemoryBtn').addEventListener('click', openMemoryEditor);
+  $('refreshMemoryBtn2').addEventListener('click', ()=>refreshMemory(true));
+  $('exportMemoryBtn').addEventListener('click', exportMemory);
+  $('openCharactersBtn').addEventListener('click', openCharacterStudio);
+}
+function openMemoryEditor(){
+  const archive = State.memory && State.memory.archive ? State.memory.archive : defaultArchive(State.project.name);
+  openDrawer('记忆档案 JSON', `
+    <div class="form-grid">
+      <textarea id="memoryJsonEditor" class="json-editor" style="height:calc(100vh - 190px)">${escapeHtml(JSON.stringify(archive,null,2))}</textarea>
+      <div class="row-actions">
+        <button id="saveMemoryJsonBtn" class="primary">保存档案</button>
+        <button id="formatMemoryJsonBtn">格式化</button>
+      </div>
+    </div>
+  `);
+  $('formatMemoryJsonBtn').addEventListener('click', ()=>{
+    const obj = safeJsonParse($('memoryJsonEditor').value, null);
+    if(!obj){ toast('JSON 格式错误'); return; }
+    $('memoryJsonEditor').value = JSON.stringify(obj,null,2);
+  });
+  $('saveMemoryJsonBtn').addEventListener('click', async ()=>{
+    const obj = safeJsonParse($('memoryJsonEditor').value, null);
+    if(!obj){ toast('JSON 格式错误'); return; }
+    obj.last_updated = isoNow();
+    obj.version = (obj.version || 1) + 1;
+    State.memory.archive = obj;
+    State.memory.updatedAt = isoNow();
+    await DB.put('memories', State.memory);
+    closeDrawer();
+    renderSideContent();
+    toast('记忆档案已保存');
+  });
+}
+function exportMemory(){
+  const archive = State.memory && State.memory.archive ? State.memory.archive : {};
+  downloadFile(State.project.name + '_记忆档案.json', JSON.stringify(archive,null,2), 'application/json;charset=utf-8');
+}
+
+/* ---------- 铁规则模块 ---------- */
+function renderRulesPanel(){
+  const box = $('sideContent');
+  box.innerHTML = `
+    <div class="panel-section">
+      <div class="panel-title"><strong>AI 铁规则</strong><button id="addRuleBtn" class="primary">新增</button></div>
+      <div class="small muted">每一次 AI 执行都会携带启用的铁规则，优先级最高。</div>
+    </div>
+    <div id="ruleList"></div>
+  `;
+  $('addRuleBtn').addEventListener('click', addRule);
+  const list = $('ruleList');
+  if(!State.rules.length){
+    list.innerHTML = '<div class="empty">暂无铁规则</div>';
+    return;
+  }
+  for(const rule of State.rules){
+    const row = document.createElement('div');
+    row.className = 'rule-row';
+    row.innerHTML = `
+      <div class="row-actions">
+        <label><input type="checkbox" data-rule-enabled="${escapeHtml(rule.id)}" ${rule.enabled ? 'checked' : ''}> 启用</label>
+        <span class="badge">优先级</span>
+        <input data-rule-priority="${escapeHtml(rule.id)}" type="number" value="${escapeHtml(rule.priority || 1)}" style="width:72px;height:34px;padding:0 8px">
+        <button data-rule-save="${escapeHtml(rule.id)}">保存</button>
+        <button data-rule-delete="${escapeHtml(rule.id)}" class="danger">删除</button>
+      </div>
+      <textarea data-rule-text="${escapeHtml(rule.id)}">${escapeHtml(rule.text || '')}</textarea>
+    `;
+    list.appendChild(row);
+  }
+  list.querySelectorAll('[data-rule-save]').forEach(btn => btn.addEventListener('click', ()=>saveRule(btn.dataset.ruleSave)));
+  list.querySelectorAll('[data-rule-delete]').forEach(btn => btn.addEventListener('click', ()=>deleteRule(btn.dataset.ruleDelete)));
+}
+async function addRule(){
+  const rule = {
+    id: uid('rule'),
+    projectId: State.project.id,
+    priority: State.rules.length + 1,
+    enabled: true,
+    text: '新铁规则',
+    createdAt: isoNow(),
+    updatedAt: isoNow()
+  };
+  await DB.put('rules', rule);
+  State.rules.push(rule);
+  renderRulesPanel();
+}
+async function saveRule(id){
+  const rule = State.rules.find(r=>r.id===id);
+  if(!rule) return;
+  rule.enabled = document.querySelector('[data-rule-enabled="' + CSS.escape(id) + '"]').checked;
+  rule.priority = Number(document.querySelector('[data-rule-priority="' + CSS.escape(id) + '"]').value || 1);
+  rule.text = document.querySelector('[data-rule-text="' + CSS.escape(id) + '"]').value.trim();
+  rule.updatedAt = isoNow();
+  await DB.put('rules', rule);
+  State.rules.sort((a,b)=>(a.priority||0)-(b.priority||0));
+  renderRulesPanel();
+  toast('铁规则已保存');
+}
+async function deleteRule(id){
+  if(!confirm('删除这条铁规则？')) return;
+  await DB.delete('rules', id);
+  State.rules = State.rules.filter(r=>r.id!==id);
+  renderRulesPanel();
+}
+
+/* ---------- 角色工作室 ---------- */
+function openCharacterStudio(){
+  const archive = State.memory.archive || defaultArchive(State.project.name);
+  archive.characters = archive.characters || [];
+  openDrawer('角色工作室', `
+    <div class="panel-section">
+      <div class="row-actions">
+        <button id="addCharacterBtn" class="primary">新增角色</button>
+        <button id="saveCharactersBtn">保存角色库</button>
+      </div>
+    </div>
+    <div id="characterStudioList"></div>
+  `);
+  function renderCharacters(){
+    const list = $('characterStudioList');
+    if(!archive.characters.length){
+      list.innerHTML = '<div class="empty">暂无角色</div>';
+      return;
+    }
+    list.innerHTML = archive.characters.map((c,i)=>`
+      <div class="character-row" data-char-index="${i}">
+        <div class="form-grid">
+          <div class="form-row"><label>姓名</label><input data-char-field="name" value="${escapeHtml(c.name || c.temp_name || '')}"></div>
+          <div class="form-row"><label>状态</label><input data-char-field="status" value="${escapeHtml(c.status || '')}"></div>
+          <div class="form-row"><label>势力</label><input data-char-field="faction" value="${escapeHtml(c.faction || '')}"></div>
+          <div class="form-row"><label>当前目标</label><textarea data-char-field="current_goal">${escapeHtml(c.current_goal || '')}</textarea></div>
+          <div class="row-actions"><button data-char-delete="${i}" class="danger">删除角色</button></div>
+        </div>
+      </div>
+    `).join('');
+    list.querySelectorAll('[data-char-delete]').forEach(btn => {
+      btn.addEventListener('click', ()=>{
+        archive.characters.splice(Number(btn.dataset.charDelete),1);
+        renderCharacters();
+      });
+    });
+  }
+  $('addCharacterBtn').addEventListener('click', ()=>{
+    archive.characters.push({
+      id: uid('c'),
+      name: '新角色',
+      aliases: [],
+      status: 'alive',
+      first_appearance: State.chapter ? State.chapter.order : null,
+      last_appearance: State.chapter ? State.chapter.order : null,
+      faction: '',
+      attributes: {},
+      relations: [],
+      story_arc: '',
+      current_goal: '',
+      key_events: []
+    });
+    renderCharacters();
+  });
+  $('saveCharactersBtn').addEventListener('click', async ()=>{
+    document.querySelectorAll('#characterStudioList [data-char-index]').forEach(row=>{
+      const i = Number(row.dataset.charIndex);
+      row.querySelectorAll('[data-char-field]').forEach(input=>{
+        archive.characters[i][input.dataset.charField] = input.value;
+      });
+    });
+    archive.version = (archive.version || 1) + 1;
+    archive.last_updated = isoNow();
+    State.memory.archive = archive;
+    State.memory.updatedAt = isoNow();
+    await DB.put('memories', State.memory);
+    renderSideContent();
+    toast('角色库已保存');
+  });
+  renderCharacters();
+}
+
+/* ---------- 版本树：快照、预览、恢复 ---------- */
+async function createVersion(label, silent){
+  if(!State.project || !State.chapter) return;
+  await flushCurrentChapter();
+  const version = {
+    id: uid('version'),
+    projectId: State.project.id,
+    chapterId: State.chapter.id,
+    chapterTitle: State.chapter.title,
+    label: label || '手动快照',
+    createdAt: isoNow(),
+    content: State.chapter.content,
+    wordCount: State.chapter.wordCount,
+    archiveVersion: State.memory && State.memory.archive ? State.memory.archive.version : 0
+  };
+  await DB.put('versions', version);
+  State.versions.unshift(version);
+  renderSideContent();
+  if(!silent) toast('版本快照已创建');
+}
+function renderVersionsPanel(){
+  const box = $('sideContent');
+  box.innerHTML = `
+    <div class="panel-section">
+      <div class="panel-title"><strong>版本树</strong><button id="createVersionBtn" class="primary">快照</button></div>
+      <div class="small muted">保存章节正文快照，支持预览与恢复。</div>
+    </div>
+    <div id="versionList"></div>
+  `;
+  $('createVersionBtn').addEventListener('click', ()=>createVersion('手动快照', false));
+  const list = $('versionList');
+  if(!State.versions.length){
+    list.innerHTML = '<div class="empty">暂无版本快照</div>';
+    return;
+  }
+  list.innerHTML = State.versions.slice(0,80).map(v=>`
+    <div class="version-row">
+      <strong>${escapeHtml(v.label || '快照')}</strong>
+      <div class="small muted">${escapeHtml(v.chapterTitle || '')} · ${escapeHtml(v.wordCount || 0)} 字 · ${escapeHtml(new Date(v.createdAt).toLocaleString())}</div>
+      <div class="row-actions">
+        <button data-version-preview="${escapeHtml(v.id)}">预览</button>
+        <button data-version-restore="${escapeHtml(v.id)}" class="primary">恢复</button>
+        <button data-version-delete="${escapeHtml(v.id)}" class="danger">删除</button>
+      </div>
+    </div>
+  `).join('');
+  list.querySelectorAll('[data-version-preview]').forEach(btn=>btn.addEventListener('click',()=>previewVersion(btn.dataset.versionPreview)));
+  list.querySelectorAll('[data-version-restore]').forEach(btn=>btn.addEventListener('click',()=>restoreVersion(btn.dataset.versionRestore)));
+  list.querySelectorAll('[data-version-delete]').forEach(btn=>btn.addEventListener('click',()=>deleteVersion(btn.dataset.versionDelete)));
+}
+function previewVersion(id){
+  const v = State.versions.find(x=>x.id===id);
+  if(!v) return;
+  openDrawer('版本预览', `
+    <div class="panel-section">
+      <strong>${escapeHtml(v.label || '快照')}</strong>
+      <div class="small muted">${escapeHtml(v.chapterTitle || '')} · ${escapeHtml(new Date(v.createdAt).toLocaleString())}</div>
+    </div>
+    <textarea class="json-editor" readonly style="height:calc(100vh - 190px);font-family:inherit;font-size:15px;line-height:1.8">${escapeHtml(v.content || '')}</textarea>
+  `);
+}
+async function restoreVersion(id){
+  const v = State.versions.find(x=>x.id===id);
+  if(!v || !State.chapter) return;
+  if(!confirm('将当前章节恢复到此快照？当前正文会先自动生成一个恢复前快照。')) return;
+  await createVersion('恢复前自动快照', true);
+  State.chapter.content = v.content || '';
+  State.chapter.wordCount = countText(State.chapter.content).chars;
+  State.chapter.updatedAt = isoNow();
+  $('mainEditor').value = State.chapter.content;
+  State.editorDirty = true;
+  await flushCurrentChapter();
+  toast('已恢复版本');
+}
+async function deleteVersion(id){
+  if(!confirm('删除这个版本快照？')) return;
+  await DB.delete('versions', id);
+  State.versions = State.versions.filter(v=>v.id!==id);
+  renderVersionsPanel();
+}
+
+/* ---------- 导出导入：用户完整数据所有权 ---------- */
+async function exportProject(){
+  if(!State.project) return;
+  await flushCurrentChapter();
+  const bundle = {
+    schema:'super-creation-project-v1',
+    exportedAt:isoNow(),
+    project:State.project,
+    chapters:await DB.byIndex('chapters','projectId',State.project.id),
+    memory:await DB.get('memories',State.project.id),
+    rules:await DB.byIndex('rules','projectId',State.project.id),
+    versions:await DB.byIndex('versions','projectId',State.project.id)
+  };
+  downloadFile(State.project.name + '_超级创作项目.json', JSON.stringify(bundle,null,2), 'application/json;charset=utf-8');
+}
+async function importProjectFromFile(file){
+  const text = await file.text();
+  const data = safeJsonParse(text, null);
+  if(!data || !data.project || !Array.isArray(data.chapters)){
+    toast('导入文件不是超级创作项目 JSON');
+    return;
+  }
+  const oldProjectId = data.project.id;
+  const newProject = clone(data.project);
+  newProject.id = uid('project');
+  newProject.name = (newProject.name || '导入作品') + '（导入）';
+  newProject.createdAt = isoNow();
+  newProject.updatedAt = isoNow();
+
+  const idMap = new Map();
+  const chapters = data.chapters.map(ch=>{
+    const n = clone(ch);
+    const oldId = n.id;
+    n.id = uid('chapter');
+    idMap.set(oldId,n.id);
+    n.projectId = newProject.id;
+    n.updatedAt = isoNow();
+    return n;
+  });
+  newProject.activeChapterId = idMap.get(data.project.activeChapterId) || (chapters[0] && chapters[0].id) || null;
+
+  await DB.put('projects', newProject);
+  for(const ch of chapters) await DB.put('chapters', ch);
+
+  const memory = data.memory && data.memory.archive ? clone(data.memory) : {archive:defaultArchive(newProject.name)};
+  memory.projectId = newProject.id;
+  memory.updatedAt = isoNow();
+  if(memory.archive) memory.archive.project = newProject.name;
+  await DB.put('memories', memory);
+
+  for(const r of (data.rules || [])){
+    const rule = clone(r);
+    rule.id = uid('rule');
+    rule.projectId = newProject.id;
+    await DB.put('rules', rule);
+  }
+  for(const v of (data.versions || [])){
+    const ver = clone(v);
+    ver.id = uid('version');
+    ver.projectId = newProject.id;
+    ver.chapterId = idMap.get(ver.chapterId) || ver.chapterId;
+    await DB.put('versions', ver);
+  }
+  await loadProjects();
+  await switchProject(newProject.id, true);
+  toast('项目已导入');
+}
+
+/* ---------- 移动端更多面板 ---------- */
+function openMorePanel(){
+  openDrawer('更多', `
+    <div class="form-grid">
+      <button id="moreSettingsBtn">AI 设置</button>
+      <button id="moreExportBtn">导出当前项目</button>
+      <button id="moreImportBtn">导入项目</button>
+      <button id="moreSnapshotBtn">创建版本快照</button>
+      <button id="moreDeleteProjectBtn" class="danger">删除当前项目</button>
+    </div>
+  `);
+  $('moreSettingsBtn').addEventListener('click', openSettings);
+  $('moreExportBtn').addEventListener('click', exportProject);
+  $('moreImportBtn').addEventListener('click', ()=>$('importFile').click());
+  $('moreSnapshotBtn').addEventListener('click', ()=>createVersion('手动快照', false));
+  $('moreDeleteProjectBtn').addEventListener('click', deleteCurrentProject);
+}
+async function deleteCurrentProject(){
+  if(!State.project) return;
+  if(State.projects.length <= 1){
+    toast('至少保留一个作品项目');
+    return;
+  }
+  if(!confirm('删除作品《' + State.project.name + '》及其本地数据？')) return;
+  const id = State.project.id;
+  await DB.clearProject(id);
+  await loadProjects();
+  await switchProject(State.projects[0].id, true);
+  closeDrawer();
+  toast('作品已删除');
+}
+
+/* ---------- 事件绑定：保证每个按钮都有响应 ---------- */
+function bindEvents(){
+  $('newProjectBtn').addEventListener('click', createProject);
+  $('projectSelect').addEventListener('change', e=>switchProject(e.target.value, false));
+  $('addChapterBtn').addEventListener('click', addChapter);
+  $('chapterSearch').addEventListener('input', renderChapterList);
+
+  document.querySelectorAll('[data-side-tab]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('[data-side-tab]').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      State.sideTab = btn.dataset.sideTab;
+      renderSideContent();
+    });
+  });
+
+  $('chapterTitle').addEventListener('input', renameChapterTitle);
+  $('mainEditor').addEventListener('input', onEditorInput);
+  $('mainEditor').addEventListener('keyup', updateSelectionToolbar);
+  $('mainEditor').addEventListener('mouseup', updateSelectionToolbar);
+  $('mainEditor').addEventListener('touchend', ()=>setTimeout(updateSelectionToolbar,80));
+  $('mainEditor').addEventListener('scroll', updateSelectionToolbar);
+
+  $('manualSaveBtn').addEventListener('click', async()=>{await flushCurrentChapter(); toast('已保存');});
+  $('snapshotBtn').addEventListener('click', ()=>createVersion('手动快照', false));
+  $('memoryRefreshBtn').addEventListener('click', ()=>refreshMemory(true));
+  $('toggleAiBtn').addEventListener('click', openAiPanel);
+
+  $('openSettingsBtn').addEventListener('click', openSettings);
+  $('exportProjectBtn').addEventListener('click', exportProject);
+  $('importBtn').addEventListener('click', ()=>$('importFile').click());
+  $('importFile').addEventListener('change', e=>{
+    const file = e.target.files && e.target.files[0];
+    if(file) importProjectFromFile(file);
+    e.target.value = '';
+  });
+
+  $('startAiBtn').addEventListener('click', ()=>startAi());
+  $('stopAiBtn').addEventListener('click', stopAi);
+  $('adoptAiBtn').addEventListener('click', ()=>adoptAiText(false));
+  $('adoptContinueBtn').addEventListener('click', ()=>adoptAiText(true));
+  $('clearAiBtn').addEventListener('click', ()=>$('aiOutput').value = '');
+  $('closeAiBtn').addEventListener('click', closeAiPanel);
+
+  $('selectionToolbar').addEventListener('click', e=>{
+    const btn = e.target.closest('[data-ai-action]');
+    if(btn) runSelectionAction(btn.dataset.aiAction);
+  });
+
+  $('drawerCloseBtn').addEventListener('click', closeDrawer);
+  $('drawerScrim').addEventListener('click', closeDrawer);
+
+  $('restoreSnapshotBtn').addEventListener('click', restoreEmergencySnapshot);
+  $('discardSnapshotBtn').addEventListener('click', discardEmergencySnapshot);
+
+  $('mobileChaptersBtn').addEventListener('click', ()=>toggleSidebarTab('chapters'));
+$('mobileMemoryBtn').addEventListener('click', ()=>toggleSidebarTab('memory'));
+$('mobileRulesBtn').addEventListener('click', ()=>toggleSidebarTab('rules'));
+
+$('mobileAiBtn').addEventListener('click', ()=>{
+  if(isMobile() && aiPanelIsOpen()){
+    closeAiPanel();
+    return;
+  }
+  openAiPanel();
+});
+
+$('mobileMoreBtn').addEventListener('click', ()=>{
+  closeMobilePanels();
+  openMorePanel();
+});
+$('closeSidebarBtn').addEventListener('click', closeSidebar);
+$('mobileBackdrop').addEventListener('click', closeMobilePanels);
+
+document.addEventListener('keydown', e=>{
+  if(e.key === 'Escape'){
+    closeMobilePanels();
+    closeDrawer();
+  }
+});
+
+  window.addEventListener('beforeunload', ()=>{
+    if(State.chapter){
+      State.chapter.content = $('mainEditor').value;
+      State.chapter.title = $('chapterTitle').value.trim() || State.chapter.title;
+      writeEmergencySnapshot();
+    }
+  });
+  window.addEventListener('pagehide', ()=>{
+    writeEmergencySnapshot();
+  });
+  document.addEventListener('visibilitychange', ()=>{
+    if(document.visibilityState === 'hidden') writeEmergencySnapshot();
+  });
+window.addEventListener('resize', throttle(()=>{
+  updateSelectionToolbar();
+  if(!isMobile()){
+    hideMobileBackdrop();
+  }
+}, 200));
+}
+
+/* ---------- 启动 ---------- */
+boot().catch(err=>{
+  console.error(err);
+  setSaveStatus('启动失败','danger');
+  toast('启动失败：' + err.message, 6000);
+});
+
+})();
+</script>
+</body>
+</html>
